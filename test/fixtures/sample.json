@@ -1,0 +1,17 @@
+{
+  "source": "Blockchain IQ",
+  "disclaimer": "Market data and analysis, not investment advice.",
+  "terms": "https://www.blockchainiq.co/terms",
+  "note": "Free sample. Paid resources require x402 payment — see /api/x402/v1.",
+  "credit": "Source: AWS Public Blockchain Data (Bitcoin).",
+  "data": {
+    "chain": "btc",
+    "dashboardSlug": "bitcoin-network",
+    "title": "Bitcoin Network",
+    "asOf": "2026-12-18",
+    "transactions": { "value": 742708, "unit": "count", "basis": "total for the UTC day" },
+    "activeAddresses": { "value": 674718, "unit": "count", "basis": "distinct addresses" },
+    "fees": { "value": 2.86069738, "unit": "BTC", "basis": "total for the UTC day" },
+    "refreshedAt": "2026-12-19T17:00:00.000Z"
+  }
+}

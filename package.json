@@ -1,0 +1,26 @@
+{
+  "name": "macro-event-radar",
+  "version": "1.0.0",
+  "description": "AI agent toolset for Blockchain IQ x402 API: economic calendar, macro snapshot anomalies, and a local structured briefing.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "sample": "node src/cli.js sample",
+    "calendar": "node src/cli.js calendar",
+    "macro": "node src/cli.js macro",
+    "brief": "node src/cli.js brief"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.141",
+    "@x402/core": "^2.34.0",
+    "@x402/evm": "^2.34.0",
+    "@x402/fetch": "^2.34.0",
+    "ai": "^7.1.15",
+    "viem": "^2.58.14",
+    "zod": "^4.6.7"
+  },
+  "license": "MIT"
+}
