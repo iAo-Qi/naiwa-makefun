@@ -1,0 +1,31 @@
+# Rust / Anchor build output
+target/
+programs/**/target/
+**/*.rs.bk
+
+# Node
+node_modules/
+client/node_modules/
+dist/
+client/dist/
+*.tsbuildinfo
+
+# Solana / Anchor local state
+test-ledger/
+.anchor/
+deploy-log.json
+
+# Keys — never commit private keys
+*.json
+!client/idl/candle_clash.json
+!package.json
+!client/package.json
+!client/tsconfig.json
+!Anchor.toml
+keypair.json
+id.json
+SOLANA_KEYPAIR_PATH
+
+# Logs / OS
+*.log
+.DS_Store

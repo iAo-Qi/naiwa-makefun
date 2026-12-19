@@ -1,0 +1,104 @@
+{
+  "address": "4wDocBKF7jxUbvJjPMu6YUodEYF9wKG8FxnRaEhjy6YG",
+  "metadata": {
+    "name": "candle_clash",
+    "version": "0.1.0",
+    "spec": "0.1.0"
+  },
+  "instructions": [
+    {
+      "name": "initialize_round",
+      "accounts": [
+        { "name": "arena", "isMut": true, "isSigner": false },
+        { "name": "authority", "isMut": true, "isSigner": true },
+        { "name": "system_program", "isMut": false, "isSigner": false }
+      ],
+      "args": [
+        { "name": "round_id", "type": "u64" },
+        { "name": "start_price", "type": "i64" },
+        { "name": "start_ts", "type": "i64" },
+        { "name": "end_ts", "type": "i64" }
+      ]
+    },
+    {
+      "name": "delegate_arena",
+      "accounts": [
+        { "name": "payer", "isMut": true, "isSigner": true },
+        { "name": "arena", "isMut": true, "isSigner": false }
+      ],
+      "args": [{ "name": "round_id", "type": "u64" }]
+    },
+    {
+      "name": "tap",
+      "accounts": [
+        { "name": "arena", "isMut": true, "isSigner": false },
+        { "name": "player", "isMut": true, "isSigner": false },
+        { "name": "owner", "isMut": true, "isSigner": true },
+        { "name": "system_program", "isMut": false, "isSigner": false }
+      ],
+      "args": [{ "name": "side", "type": "u8" }]
+    },
+    {
+      "name": "settle",
+      "accounts": [
+        { "name": "arena", "isMut": true, "isSigner": false },
+        { "name": "authority", "isMut": false, "isSigner": true }
+      ],
+      "args": [{ "name": "end_price", "type": "i64" }]
+    },
+    {
+      "name": "commit_and_undelegate",
+      "accounts": [
+        { "name": "payer", "isMut": true, "isSigner": true },
+        { "name": "arena", "isMut": true, "isSigner": false },
+        { "name": "magic_context", "isMut": false, "isSigner": false },
+        { "name": "magic_program", "isMut": false, "isSigner": false }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Arena",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "round_id", "type": "u64" },
+          { "name": "authority", "type": "publicKey" },
+          { "name": "start_price", "type": "i64" },
+          { "name": "end_price", "type": "i64" },
+          { "name": "start_ts", "type": "i64" },
+          { "name": "end_ts", "type": "i64" },
+          { "name": "settled", "type": "bool" },
+          { "name": "total_long_taps", "type": "u64" },
+          { "name": "total_short_taps", "type": "u64" },
+          { "name": "winner", "type": "u8" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    },
+    {
+      "name": "Player",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          { "name": "arena", "type": "publicKey" },
+          { "name": "owner", "type": "publicKey" },
+          { "name": "side", "type": "u8" },
+          { "name": "taps", "type": "u64" },
+          { "name": "points", "type": "u64" },
+          { "name": "settled", "type": "bool" },
+          { "name": "bump", "type": "u8" }
+        ]
+      }
+    }
+  ],
+  "errors": [
+    { "code": 6000, "name": "InvalidRoundWindow", "msg": "invalid round window" },
+    { "code": 6001, "name": "InvalidSide", "msg": "side must be 0 (short) or 1 (long)" },
+    { "code": 6002, "name": "SideLocked", "msg": "a player cannot switch side within a round" },
+    { "code": 6003, "name": "RoundSettled", "msg": "round is already settled" },
+    { "code": 6004, "name": "AlreadySettled", "msg": "round already settled: duplicate settle rejected" },
+    { "code": 6005, "name": "Overflow", "msg": "arithmetic overflow" }
+  ]
+}

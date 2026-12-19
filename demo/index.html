@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Candle Clash — 60s Long/Short Arena</title>
+<style>
+  :root{
+    --bg:#0a0e17; --panel:#121826; --panel2:#0e1420; --line:#22304a;
+    --text:#e8eefc; --muted:#8ea0c0; --long:#2ee6a8; --short:#ff5d73;
+    --gold:#ffce6a; --accent:#7aa2ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#16213b 0%,var(--bg) 60%);color:var(--text);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:100vh}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 60px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  h1{font-size:26px;margin:0;letter-spacing:.5px}
+  h1 .long{color:var(--long)} h1 .short{color:var(--short)}
+  .sub{color:var(--muted);font-size:12px}
+  .badge{display:inline-block;padding:3px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:1.25fr .9fr;gap:16px;margin-top:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel) 0%,var(--panel2) 100%);border:1px solid var(--line);
+    border-radius:14px;padding:16px}
+  .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .price{font-size:40px;font-weight:700;margin-top:6px}
+  .price.up{color:var(--long)} .price.down{color:var(--short)}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .source{font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line)}
+  .source.live{color:var(--long);border-color:#1c5b47} .source.sim{color:var(--gold);border-color:#6b5320}
+  canvas{width:100%;height:90px;display:block;margin-top:10px;border-bottom:1px solid var(--line)}
+  .timer{font-size:52px;font-weight:800;text-align:center;line-height:1}
+  .timer.warn{color:var(--short)}
+  .phase{text-align:center;font-size:11px;letter-spacing:2px;color:var(--muted);margin-top:6px}
+  .sides{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  button{font-family:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);color:var(--text);
+    background:#162034;padding:12px;font-size:14px;transition:.15s}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .side-long{border-color:#1c5b47;color:var(--long)} .side-long.sel{background:#123c30;box-shadow:0 0 0 2px var(--long) inset}
+  .side-short{border-color:#6b2a35;color:var(--short)} .side-short.sel{background:#3d1620;box-shadow:0 0 0 2px var(--short) inset}
+  .tap{width:100%;margin-top:12px;padding:26px;font-size:22px;font-weight:800;letter-spacing:1px;
+    background:linear-gradient(135deg,#1d3a6b,#2a1d5c);border-color:#3a5aa0}
+  .tap:active{transform:scale(.98)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center}
+  .stat{background:#0c121e;border:1px solid var(--line);border-radius:8px;padding:8px 4px}
+  .stat b{display:block;font-size:20px;margin-top:3px}
+  .board{margin-top:10px}
+  .brow{display:grid;grid-template-columns:22px 1fr 54px 54px 70px;gap:6px;align-items:center;
+    padding:7px 4px;border-bottom:1px solid #182338;font-size:12px}
+  .brow.me{background:#152039;border-radius:6px}
+  .brow .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .brow .pts{text-align:right;color:var(--gold);font-weight:700}
+  .brow .taps{text-align:right;color:var(--muted)}
+  .tag{font-size:10px;padding:1px 5px;border-radius:4px}
+  .tag.L{color:var(--long);border:1px solid #1c5b47} .tag.S{color:var(--short);border:1px solid #6b2a35}
+  .controls{display:flex;gap:8px;margin-top:14px}
+  .controls button{flex:1}
+  #settleBanner{display:none;text-align:center;margin-top:14px;padding:18px;border-radius:12px;
+    border:1px solid var(--gold);background:#241d0e}
+  #settleBanner.show{display:block;animation:pop .5s ease-out}
+  #settleBanner .res{font-size:28px;font-weight:800;color:var(--gold)}
+  #settleBanner .res.long{color:var(--long)} #settleBanner .res.short{color:var(--short)}
+  @keyframes pop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+  .confetti{position:absolute;width:6px;height:6px;top:-10px;animation:fall 1.4s linear forwards}
+  @keyframes fall{to{transform:translateY(130px) rotate(360deg);opacity:0}}
+  .note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+  .note b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>CANDLE <span class="long">CLASH</span> <span class="short">/</span> 60s</h1>
+      <div class="sub">Play the Market: Entertainment Finance · Long/Short arena · points only, no wagering</div>
+    </div>
+    <span class="badge" id="roundBadge">ROUND —</span>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div class="label">SOL / USD</div>
+          <div class="price" id="price">--</div>
+        </div>
+        <div style="text-align:right">
+          <span class="source sim" id="source">INIT</span>
+          <div class="sub" id="apiLatency">API — ms</div>
+          <div class="sub" id="erLatency">ER sim — ms</div>
+        </div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="stats">
+        <div class="stat"><span class="label">Start</span><b id="startPrice">--</b></div>
+        <div class="stat"><span class="label">Change</span><b id="change">--</b></div>
+        <div class="stat"><span class="label">Your side</span><b id="mySide">—</b></div>
+      </div>
+      <div class="controls">
+        <button id="startBtn">Start 60s Round</button>
+        <button id="settleBtn" disabled>Settle Now</button>
+        <button id="resetBtn" disabled>New Round</button>
+      </div>
+      <div id="settleBanner">
+        <div class="res" id="resText">—</div>
+        <div class="sub" id="resDetail"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="timer" id="timer">60</div>
+      <div class="phase" id="phase">IDLE · PICK A SIDE TO BEGIN</div>
+      <div class="sides">
+        <button class="side-long" id="longBtn" disabled>▲ LONG</button>
+        <button class="side-short" id="shortBtn" disabled>▼ SHORT</button>
+      </div>
+      <button class="tap" id="tapBtn" disabled>⚡ TAP TO ADD</button>
+      <div class="stats">
+        <div class="stat"><span class="label">Your taps</span><b id="myTaps">0</b></div>
+        <div class="stat"><span class="label">Long taps</span><b id="longTaps">0</b></div>
+        <div class="stat"><span class="label">Short taps</span><b id="shortTaps">0</b></div>
+      </div>
+      <div class="board">
+        <div class="label" style="margin:10px 0 4px">Leaderboard</div>
+        <div class="brow"><span>#</span><span>Player</span><span>Taps</span><span style="text-align:right">Side</span><span style="text-align:right">Pts</span></div>
+        <div id="board"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Demo, not chain.</b> This page runs entirely in your browser. It is a playable simulation of the
+    Candle Clash game loop and leaderboard — it does <b>not</b> submit transactions to Solana or MagicBlock.
+    Price comes from CoinGecko's public REST API; if that request fails (offline / rate-limited / CORS), the
+    page switches to a labelled <b>SIMULATED</b> random walk. The "ER sim" latency is illustrative; the on-chain
+    tap path uses MagicBlock Ephemeral Rollups (see README). Scoring/leaderboard logic here mirrors
+    <code>shared/game-logic.js</code>, which is covered by <code>npm test</code>.
+  </div>
+</div>
+
+<script>
+/* ---------- pure logic (inline copy of shared/game-logic.js, no build) ---------- */
+const SIDE_SHORT=0, SIDE_LONG=1, WINNER_PUSH=2, POINTS_PER_TAP=10;
+function determineResult(a,b){
+  if(!Number.isFinite(a)||!Number.isFinite(b))throw new TypeError('prices must be finite');
+  return b>a?'LONG':b<a?'SHORT':'PUSH';
+}
+function resultToCode(r){return r==='LONG'?SIDE_LONG:r==='SHORT'?SIDE_SHORT:WINNER_PUSH;}
+function scorePlayer(p,result){
+  if(!Number.isInteger(p.taps)||p.taps<0)throw new TypeError('bad taps');
+  if(p.side!==SIDE_LONG&&p.side!==SIDE_SHORT)return 0;
+  if(result==='PUSH')return 0;
+  return p.side===(result==='LONG'?SIDE_LONG:SIDE_SHORT)?p.taps*POINTS_PER_TAP:0;
+}
+function settleRound(arena,endPrice){
+  if(arena.settled)return null;
+  const result=determineResult(arena.startPrice,endPrice);
+  return {...arena,endPrice,result,winner:resultToCode(result),settled:true};
+}
+function sortLeaderboard(entries){
+  return [...entries].sort((a,b)=>(b.points||0)-(a.points||0)||(b.taps||0)-(a.taps||0)||String(a.name).localeCompare(String(b.name)));
+}
+function buildLeaderboard(players,result){
+  return sortLeaderboard(players.map(p=>({name:p.name,side:p.side,taps:p.taps||0,points:scorePlayer(p,result)})));
+}
+
+/* ---------- state ---------- */
+const BOT_NAMES=['candle_wizard','degen_dave','moon_marta','shorty_sam','er_lander','gasless_gus'];
+const $=id=>document.getElementById(id);
+const state={
+  phase:'idle', roundId:0, price:null, startPrice:null, source:'INIT',
+  apiLatency:null, erLatency:null, side:null, myTaps:0,
+  bots:[], players:[], history:[], endPrice:null, result:null,
+  tick:null, priceTimer:null, botTimer:null, endTime:0,
+};
+function seedBots(){
+  state.bots=BOT_NAMES.map((name,i)=>({name,side:i%2?SIDE_SHORT:SIDE_LONG,taps:0,me:false}));
+}
+function me(){return {name:'YOU',side:state.side,taps:state.myTaps,me:true};}
+
+/* ---------- price ---------- */
+async function fetchSolPrice(){
+  const t0=performance.now();
+  try{
+    const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd',{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const p=d&&d.solana&&d.solana.usd;
+    if(!Number.isFinite(p))throw new Error('bad payload');
+    state.source='LIVE'; state.price=p; state.apiLatency=Math.round(performance.now()-t0);
+  }catch(e){
+    state.source='SIMULATED'; state.apiLatency=null;
+    const base=state.price||150;
+    state.price=Math.max(1,base*(1+(Math.random()-0.5)*0.003));
+  }
+  state.history.push({t:Date.now(),p:state.price});
+  if(state.history.length>80)state.history.shift();
+  renderPrice();
+}
+function renderPrice(){
+  $('price').textContent=state.price==null?'--':'$'+state.price.toFixed(2);
+  const src=$('source');
+  src.textContent=state.source==='LIVE'?'● LIVE API':state.source==='SIMULATED'?'● SIMULATED':'INIT';
+  src.className='source '+(state.source==='LIVE'?'live':'sim');
+  $('apiLatency').textContent='API '+(state.apiLatency==null?'—':state.apiLatency+' ms');
+  $('erLatency').textContent='ER sim '+(state.erLatency==null?'—':state.erLatency+' ms');
+  if(state.startPrice!=null&&state.price!=null){
+    const chg=(state.price/state.startPrice-1)*100;
+    const el=$('change');
+    el.textContent=(chg>=0?'+':'')+chg.toFixed(2)+'%';
+    el.style.color=chg>=0?'var(--long)':'var(--short)';
+    $('price').className='price '+(chg>=0?'up':'down');
+    $('startPrice').textContent='$'+state.startPrice.toFixed(2);
+  }
+  drawChart();
+}
+function drawChart(){
+  const c=$('chart'),ctx=c.getContext('2d');
+  c.width=c.clientWidth*devicePixelRatio;c.height=90*devicePixelRatio;
+  ctx.scale(devicePixelRatio,devicePixelRatio);
+  const h=90,w=c.clientWidth;ctx.clearRect(0,0,w,h);
+  if(state.history.length<2)return;
+  const ps=state.history.map(x=>x.p),lo=Math.min(...ps),hi=Math.max(...ps),span=(hi-lo)||1;
+  ctx.beginPath();
+  state.history.forEach((x,i)=>{
+    const px=(i/(state.history.length-1))*w, py=h-6-((x.p-lo)/span)*(h-14);
+    i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+  });
+  ctx.strokeStyle=state.source==='SIMULATED'?'#ffce6a':'#2ee6a8';ctx.lineWidth=2;ctx.stroke();
+  ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();
+  ctx.fillStyle=state.source==='SIMULATED'?'rgba(255,206,106,.08)':'rgba(46,230,168,.08)';ctx.fill();
+}
+
+/* ---------- flow ---------- */
+async function startRound(){
+  state.phase='live'; state.roundId++; state.myTaps=0; state.side=null;
+  state.result=null; state.endPrice=null; state.history=[]; state.erLatency=null;
+  seedBots();
+  $('settleBanner').className=''; $('roundBadge').textContent='ROUND '+state.roundId;
+  $('longBtn').disabled=$('shortBtn').disabled=$('tapBtn').disabled=false;
+  $('longBtn').className='side-long'; $('shortBtn').className='side-short';
+  $('startBtn').disabled=true;$('settleBtn').disabled=false;$('resetBtn').disabled=true;
+  $('phase').textContent='LIVE · TAP FAST';
+  await fetchSolPrice();
+  state.startPrice=state.price;
+  state.endTime=Date.now()+60000;
+  renderPrice(); renderBoard(); renderStats();
+  clearInterval(state.tick);clearInterval(state.priceTimer);clearInterval(state.botTimer);
+  state.tick=setInterval(()=>{
+    const left=Math.max(0,Math.ceil((state.endTime-Date.now())/1000));
+    $('timer').textContent=left; $('timer').className='timer'+(left<=10?' warn':'');
+    if(left<=0)settleRoundNow();
+  },200);
+  state.priceTimer=setInterval(()=>{ if(state.phase==='live')fetchSolPrice(); },2500);
+  state.botTimer=setInterval(()=>{
+    if(state.phase!=='live')return;
+    botTap();renderStats();renderBoard();
+  },800);
+}
+function pickSide(side){
+  if(state.phase!=='live')return;
+  state.side=side;
+  $('longBtn').className='side-long'+(side===SIDE_LONG?' sel':'');
+  $('shortBtn').className='side-short'+(side===SIDE_SHORT?' sel':'');
+  $('mySide').textContent=side===SIDE_LONG?'LONG':'SHORT';
+  $('mySide').style.color=side===SIDE_LONG?'var(--long)':'var(--short)';
+  $('phase').textContent='LIVE · TAPPING '+(side===SIDE_LONG?'LONG':'SHORT');
+}
+function tap(){
+  if(state.phase!=='live'||state.side===null)return;
+  state.myTaps++;
+  // Illustrative ER round-trip latency (no real chain in this demo).
+  state.erLatency=Math.round(7+Math.random()*7);
+  $('erLatency').textContent='ER sim '+state.erLatency+' ms';
+  renderStats(); renderBoard();
+}
+function botTap(){
+  state.bots.forEach(b=>{ if(Math.random()<0.35)b.taps+=1+Math.floor(Math.random()*3); });
+}
+function renderStats(){
+  $('myTaps').textContent=state.myTaps;
+  // my taps counted once in the correct side bucket:
+  $('longTaps').textContent=(state.side===SIDE_LONG?state.myTaps:0)+state.bots.filter(b=>b.side===SIDE_LONG).reduce((s,b)=>s+b.taps,0);
+  $('shortTaps').textContent=(state.side===SIDE_SHORT?state.myTaps:0)+state.bots.filter(b=>b.side===SIDE_SHORT).reduce((s,b)=>s+b.taps,0);
+}
+function renderBoard(){
+  const players=[...state.bots,me()];
+  state.players=players;
+  const settled=state.phase==='settled'&&state.result;
+  const rows=settled?buildLeaderboard(players,state.result):sortLeaderboard(players.map(p=>({...p,points:null})));
+  $('board').innerHTML=rows.map((p,i)=>
+    `<div class="brow ${p.me?'me':''}"><span>${i+1}</span>`+
+    `<span class="name">${p.name}</span><span class="taps">${p.taps}</span>`+
+    `<span style="text-align:right"><span class="tag ${p.side===SIDE_LONG?'L':'S'}">${p.side===SIDE_LONG?'LONG':'SHORT'}</span></span>`+
+    `<span class="pts">${settled?p.points:'—'}</span></div>`).join('');
+}
+async function settleRoundNow(){
+  if(state.phase!=='live')return;
+  await fetchSolPrice();
+  const settled=settleRound({startPrice:state.startPrice,settled:false},state.price);
+  if(!settled)return; // anti-double-settle
+  state.phase='settled'; state.result=settled.result; state.endPrice=state.price;
+  clearInterval(state.tick);clearInterval(state.priceTimer);clearInterval(state.botTimer);
+  $('longBtn').disabled=$('shortBtn').disabled=$('tapBtn').disabled=$('settleBtn').disabled=true;
+  $('resetBtn').disabled=false; $('phase').textContent='SETTLED';
+  const banner=$('settleBanner');banner.className='show';
+  const rt=$('resText');rt.className='res '+(settled.result==='LONG'?'long':settled.result==='SHORT'?'short':'');
+  rt.textContent=settled.result==='PUSH'?'PUSH — NO WINNER':settled.result+' WINS';
+  const chg=(state.price/state.startPrice-1)*100;
+  $('resDetail').textContent=`Close $${state.price.toFixed(2)} (${chg>=0?'+':''}${chg.toFixed(2)}%) · your ${state.side==null?'—':state.side===SIDE_LONG?'LONG':'SHORT'} scored ${state.side==null?0:scorePlayer(me(),settled.result)} pts`;
+  renderBoard(); confetti();
+}
+function confetti(){
+  const box=$('settleBanner');
+  for(let i=0;i<26;i++){
+    const d=document.createElement('div');d.className='confetti';
+    d.style.left=(Math.random()*100)+'%';
+    d.style.background=['#2ee6a8','#ff5d73','#ffce6a','#7aa2ff'][i%4];
+    d.style.animationDelay=(Math.random()*0.3)+'s';
+    box.appendChild(d);setTimeout(()=>d.remove(),1800);
+  }
+}
+function reset(){
+  clearInterval(state.tick);clearInterval(state.priceTimer);clearInterval(state.botTimer);
+  state.phase='idle';state.side=null;state.myTaps=0;state.history=[];state.result=null;
+  state.startPrice=null;state.price=null;state.source='INIT';state.erLatency=null;
+  seedBots();
+  $('timer').textContent='60';$('timer').className='timer';$('phase').textContent='IDLE · PICK A SIDE TO BEGIN';
+  $('startBtn').disabled=false;$('settleBtn').disabled=true;$('resetBtn').disabled=true;
+  $('longBtn').disabled=$('shortBtn').disabled=$('tapBtn').disabled=true;
+  $('longBtn').className='side-long';$('shortBtn').className='side-short';
+  $('mySide').textContent='—';$('settleBanner').className='';
+  renderPrice();renderStats();renderBoard();
+}
+
+/* ---------- wire up ---------- */
+$('startBtn').onclick=startRound;
+$('longBtn').onclick=()=>pickSide(SIDE_LONG);
+$('shortBtn').onclick=()=>pickSide(SIDE_SHORT);
+$('tapBtn').onclick=tap;
+$('settleBtn').onclick=settleRoundNow;
+$('resetBtn').onclick=reset;
+seedBots();renderBoard();renderStats();
+// Warm up price once so the source badge is meaningful before round one.
+fetchSolPrice();
+</script>
+</body>
+</html>

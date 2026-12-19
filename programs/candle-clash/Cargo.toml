@@ -1,0 +1,23 @@
+[package]
+name = "candle-clash"
+version = "0.1.0"
+description = "Candle Clash — 60s Long/Short arena on MagicBlock Ephemeral Rollups"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "candle_clash"
+
+[features]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+cpi = ["no-entrypoint"]
+default = []
+
+[dependencies]
+anchor-lang = { version = "1.0.3", features = ["init-if-needed"] }
+# Pin to 0.18.x: matches public devnet ERs (validator 1.1.1).
+# A bare `cargo add` would pull 0.20.x (validator 2.0, devnet-us only).
+# See NOTES.md.
+ephemeral-rollups-sdk = { version = "0.18", features = ["anchor"] }

@@ -1,0 +1,15 @@
+[features]
+seeds = false
+
+[programs.devnet]
+candle_clash = "4wDocBKF7jxUbvJjPMu6YUodEYF9wKG8FxnRaEhjy6YG"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "yarn run mocha -t 1000000 tests/ --require ts-node/register"
+
+[workspace]
+members = ["programs/*"]
