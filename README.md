@@ -8,10 +8,9 @@ real SOL/USD price. Points only — **no wagering, no real money**.
 > Status: **MVP / reference implementation.** The static demo is playable now;
 > the on-chain program **passes `cargo check`, `cargo build` and `cargo-build-sbf`**
 > (286 KB SBF `.so`, program id `4wDocBKF7jxUbvJjPMu6YUodEYF9wKG8FxnRaEhjy6YG`)
-> and the client type-checks, but devnet deployment was **attempted repeatedly on
-> 2026-12-19 and timed out in buffer writes** (devnet RPC congestion), so it has
-> **not yet run on devnet** (see
-> [Limitations](#limitations) and `TOOLCHAIN.md`).
+> and the client type-checks. **Deployed to devnet on 2026-12-20** (slot
+> 534969718): https://explorer.solana.com/address/4wDocBKF7jxUbvJjPMu6YUodEYF9wKG8FxnRaEhjy6YG?cluster=devnet
+> (see [Limitations](#limitations) and `TOOLCHAIN.md`).
 
 ## Gameplay
 
