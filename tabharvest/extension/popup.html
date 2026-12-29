@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TabHarvest</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="30" height="30" fill="none">
+            <rect x="1" y="1" width="30" height="30" rx="8" fill="var(--primary)"/>
+            <path d="M16 25V8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M16 11c-3.2-.2-5-2-5.2-4.6 2.8.2 4.8 1.9 5.2 4.6Z" fill="#fff"/>
+            <path d="M16 11c3.2-.2 5-2 5.2-4.6-2.8.2-4.8 1.9-5.2 4.6Z" fill="#fff"/>
+            <path d="M16 16c-3.4-.2-5.4-2.1-5.6-4.8 3 .2 5.2 2 5.6 4.8Z" fill="#fff"/>
+            <path d="M16 16c3.4-.2 5.4-2.1 5.6-4.8-3 .2-5.2 2-5.6 4.8Z" fill="#fff"/>
+            <path d="M16 21c-3.2-.2-5.2-2-5.4-4.5 2.9.2 5 1.9 5.4 4.5Z" fill="#fff"/>
+            <path d="M16 21c3.2-.2 5.2-2 5.4-4.5-2.9.2-5 1.9-5.4 4.5Z" fill="#fff"/>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-name" data-i18n="appTitle"></div>
+          <div class="brand-sub" data-i18n="brandSub"></div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="demo-badge" id="demoBadge" hidden data-i18n="demoBadge"></span>
+        <button type="button" class="lang-btn" id="langBtn" data-i18n="langSwitch" data-i18n-title="langBtnTitle"></button>
+      </div>
+    </header>
+
+    <div class="demo-hint" id="demoHint" hidden data-i18n="demoHint"></div>
+
+    <section class="stats" data-i18n-aria="statsAriaLabel">
+      <div class="stat-card">
+        <div class="stat-num" id="statTabs">0</div>
+        <div class="stat-label" data-i18n="statTabs"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num stat-num--warn" id="statDuplicates">0</div>
+        <div class="stat-label" data-i18n="statDuplicates"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="statWindows">0</div>
+        <div class="stat-label" data-i18n="statWindows"></div>
+      </div>
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-row">
+        <div class="scope-switch" role="group" data-i18n-aria="scopeGroupAriaLabel">
+          <button type="button" class="scope-btn is-active" data-scope="current" aria-pressed="true" data-i18n="scopeCurrent"></button>
+          <button type="button" class="scope-btn" data-scope="all" aria-pressed="false" data-i18n="scopeAll"></button>
+        </div>
+        <input type="search" id="searchInput" class="search-input" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchAriaLabel" aria-keyshortcuts="/" autocomplete="off">
+      </div>
+      <div class="toolbar-row">
+        <button type="button" class="group-toggle" id="groupByDomainBtn" aria-pressed="false" data-i18n="groupByDomain" data-i18n-title="groupByDomainTitle"></button>
+      </div>
+      <div class="action-row">
+        <button type="button" class="btn btn-danger" id="closeDupsBtn" data-i18n="btnCloseDups" data-i18n-title="closeDupsTitle"></button>
+        <button type="button" class="btn btn-primary" id="copyMdBtn" data-i18n="btnCopyMd" data-i18n-title="copyMdTitle"></button>
+        <button type="button" class="btn btn-secondary" id="exportMdBtn" data-i18n="btnExportMd" data-i18n-title="exportMdTitle"></button>
+      </div>
+      <div class="pinned-note" id="pinnedNote" role="status" hidden></div>
+    </section>
+
+    <section class="list-section">
+      <div class="section-head">
+        <h2 data-i18n="tabsSection"></h2>
+        <span class="section-count" id="tabsCount"></span>
+      </div>
+      <div class="tab-list" id="tabList" data-i18n-aria="tabsListAriaLabel"></div>
+    </section>
+
+    <section class="session-section">
+      <div class="section-head">
+        <h2 data-i18n="sessionsSection"></h2>
+        <span class="section-count" id="sessionsCount"></span>
+      </div>
+      <input type="search" id="sessionSearchInput" class="search-input session-search" data-i18n-placeholder="sessionSearchPlaceholder" data-i18n-aria="sessionSearchAriaLabel" autocomplete="off">
+      <div class="session-save-row">
+        <input type="text" id="sessionName" class="session-input" data-i18n-placeholder="sessionNamePlaceholder" data-i18n-aria="sessionNameAriaLabel" autocomplete="off">
+        <button type="button" class="btn btn-primary" id="saveSessionBtn" data-i18n="btnSaveSession" data-i18n-title="saveSessionTitle"></button>
+      </div>
+      <div class="session-import-row">
+        <button type="button" class="group-toggle" id="importToggleBtn" aria-expanded="false" aria-controls="importPanel" data-i18n="btnImportSession" data-i18n-title="importSessionTitle"></button>
+      </div>
+      <div class="session-import-panel" id="importPanel" hidden>
+        <textarea id="importText" class="import-textarea" rows="5" data-i18n-placeholder="importPlaceholder" data-i18n-aria="importTextareaAria" spellcheck="false"></textarea>
+        <div class="session-import-actions">
+          <button type="button" class="btn btn-primary" id="importBtn" data-i18n="btnDoImport" data-i18n-title="doImportTitle"></button>
+        </div>
+      </div>
+      <div class="session-list" id="sessionList" role="list" data-i18n-aria="sessionsListAriaLabel"></div>
+    </section>
+
+    <section class="insights" data-i18n-aria="insightsAriaLabel">
+      <div class="section-head">
+        <h2 data-i18n="insightsSection"></h2>
+      </div>
+      <div class="insight-card">
+        <div class="dup-rate-head">
+          <span class="dup-rate-num" id="dupRateNum">0%</span>
+          <span class="dup-rate-label" data-i18n="dupRateLabel"></span>
+        </div>
+        <div class="dup-rate-bar" aria-hidden="true"><div class="dup-rate-fill" id="dupRateFill"></div></div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-title" data-i18n="domainRankTitle"></div>
+        <div class="rank-chart" id="domainChart"></div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-title" data-i18n="sessionChartTitle"></div>
+        <div class="rank-chart" id="sessionChart"></div>
+      </div>
+    </section>
+
+    <section class="settings" data-i18n-aria="settingsAriaLabel">
+      <div class="section-head">
+        <h2 data-i18n="settingsSection"></h2>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="exportFormatSelect" data-i18n="defaultFormatLabel"></label>
+        <select id="exportFormatSelect" class="format-select" data-i18n-title="exportFormatTitle" data-i18n-aria="exportFormatAriaLabel">
+          <option value="md" data-i18n="fmtMd"></option>
+          <option value="json" data-i18n="fmtJson"></option>
+          <option value="txt" data-i18n="fmtText"></option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <button type="button" class="group-toggle setting-toggle" id="includePinnedBtn" aria-pressed="true" data-i18n="includePinned" data-i18n-title="includePinnedTitle"></button>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="dedupSelect" data-i18n="dedupLabel"></label>
+        <select id="dedupSelect" class="format-select" data-i18n-title="dedupTitle" data-i18n-aria="dedupAriaLabel">
+          <option value="all" data-i18n="dedupAll"></option>
+          <option value="url" data-i18n="dedupUrl"></option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label class="setting-label" for="themeSelect" data-i18n="themeLabel"></label>
+        <select id="themeSelect" class="format-select" data-i18n-title="themeTitle" data-i18n-aria="themeAriaLabel">
+          <option value="auto" data-i18n="themeAuto"></option>
+          <option value="light" data-i18n="themeLight"></option>
+          <option value="dark" data-i18n="themeDark"></option>
+        </select>
+      </div>
+    </section>
+
+    <p class="kbd-hint" id="kbdHint" data-i18n="kbdHint"></p>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <template id="tabRowTpl">
+    <button type="button" class="tab-row">
+      <span class="tab-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="1.5" y="3" width="13" height="10" rx="2"/>
+          <path d="M1.5 6h13"/>
+        </svg>
+      </span>
+      <span class="tab-info">
+        <span class="tab-title"></span>
+        <span class="tab-url"></span>
+      </span>
+      <span class="tab-badges"></span>
+    </button>
+  </template>
+
+  <template id="sessionCardTpl">
+    <div class="session-card">
+      <div class="session-meta">
+        <div class="session-name"></div>
+        <div class="session-sub"></div>
+      </div>
+      <div class="session-actions">
+        <button type="button" class="mini-btn mini-btn--primary" data-action="restore" data-i18n="btnRestore" data-i18n-title="restoreTitle"></button>
+        <button type="button" class="mini-btn" data-action="export" data-i18n="btnSessionExport" data-i18n-title="sessionExportTitleBtn"></button>
+        <button type="button" class="mini-btn mini-btn--danger" data-action="delete" data-i18n="btnDelete" data-i18n-title="deleteTitle"></button>
+      </div>
+    </div>
+  </template>
+
+  <template id="rankRowTpl">
+    <div class="rank-row">
+      <span class="rank-label"></span>
+      <span class="rank-bar"><span class="rank-fill"></span></span>
+      <span class="rank-count"></span>
+    </div>
+  </template>
+
+  <script src="lib.js"></script>
+  <script src="i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
