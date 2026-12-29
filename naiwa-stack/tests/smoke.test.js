@@ -305,6 +305,51 @@ function main() {
     advance(64);
   });
 
+  check('retry button clears old tower, keeps BEST, playable again (regression)', () => {
+    advance(320);
+    const cx1 = advanceUntil(() => {
+      const c = sampleMovingCx();
+      return c != null && Math.abs(c - VIEW_W / 2) <= 3 ? c : null;
+    }, 5000);
+    assert.ok(cx1 != null);
+    tapCanvas();
+    assert.ok(parseInt(el('score').textContent, 10) >= 1, 'tower built before retry test');
+    advance(320);
+    const cx2 = advanceUntil(() => {
+      const c = sampleMovingCx();
+      return c != null && Math.abs(c - VIEW_W / 2) > 185 ? c : null;
+    }, 6000);
+    assert.ok(cx2 != null);
+    tapCanvas();
+    assert.equal(visible('over'), true, 'game over before retry');
+    const bestBefore = el('bestPill').textContent;
+    advance(320);
+    el('btnAgain').click();
+    assert.equal(visible('over'), false, 'retry hides game-over card');
+    assert.equal(el('score').textContent, '0', 'retry resets score');
+    assert.equal(el('bestPill').textContent, bestBefore, 'retry keeps BEST');
+    frameBlocks.length = 0;
+    tickFrame();
+    assert.ok(frameBlocks.length >= 1, 'new tower renders after retry');
+    assert.ok(frameBlocks.every(b => b.w >= 100),
+      'no narrow old-tower blocks after retry: ' + JSON.stringify(frameBlocks));
+    assert.equal(rafQueue.length, 1, 'render loop still alive after retry');
+    advance(320);
+    const cx3 = advanceUntil(() => {
+      const c = sampleMovingCx();
+      return c != null && Math.abs(c - VIEW_W / 2) <= 3 ? c : null;
+    }, 5000);
+    assert.ok(cx3 != null, 'moving block slides after retry');
+    tapCanvas();
+    assert.ok(parseInt(el('score').textContent, 10) >= 1, 'playable after retry');
+  });
+
+  check('tiny-block draw guard present (negative radius froze canvas)', () => {
+    assert.ok(html.includes('if (!(w > 0) || !(h > 0))'), 'roundRect guards non-positive size');
+    assert.ok(html.includes('Math.max(0, Math.min(r, w / 2, h / 2))'), 'radius clamped >= 0');
+    assert.ok(html.includes('try { update(dt); render(); }'), 'frame loop survives a bad frame');
+  });
+
   console.log('All ' + passed + ' smoke checks passed.');
 }
 
