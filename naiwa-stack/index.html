@@ -31,7 +31,8 @@
     position: fixed; inset: 0; pointer-events: none;
     display: flex; flex-direction: column; align-items: center;
   }
-  .hidden { display: none !important; }
+  .hidden { display: none !important; visibility: hidden !important; pointer-events: none !important; }
+  .hidden .btn, .hidden .icon-btn { pointer-events: none !important; }
 
   /* HUD */
   #hud { justify-content: flex-start; padding: env(safe-area-inset-top, 0px) 14px 0; }
@@ -497,6 +498,9 @@
     el.hud.classList.toggle('hidden', next === 'title');
     el.pause.classList.toggle('hidden', next !== 'paused');
     el.over.classList.toggle('hidden', next !== 'gameover');
+    el.btnStart.disabled = next !== 'title';
+    el.btnResume.disabled = next !== 'paused';
+    el.btnAgain.disabled = next !== 'gameover';
     el.btnPause.innerHTML = next === 'paused'
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>'
       : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';

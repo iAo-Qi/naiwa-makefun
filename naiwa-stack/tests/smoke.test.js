@@ -350,6 +350,16 @@ function main() {
     assert.ok(html.includes('try { update(dt); render(); }'), 'frame loop survives a bad frame');
   });
 
+  check('hidden overlays cannot be blind-clicked (regression)', () => {
+    assert.ok(html.includes('.hidden { display: none !important; visibility: hidden !important; pointer-events: none !important; }'),
+      'hidden layer kills pointer events');
+    assert.ok(html.includes('.hidden .btn, .hidden .icon-btn { pointer-events: none !important; }'),
+      'hidden overlay buttons kill pointer events');
+    assert.equal(el('btnAgain').disabled, true, 'retry disabled while game-over card hidden');
+    assert.equal(el('btnStart').disabled, true, 'start disabled while title hidden');
+    assert.equal(el('btnResume').disabled, true, 'resume disabled while pause hidden');
+  });
+
   console.log('All ' + passed + ' smoke checks passed.');
 }
 
