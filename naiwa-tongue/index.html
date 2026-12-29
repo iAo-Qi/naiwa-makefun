@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>奶蛙弹舌 · Naiwa Tongue</title>
+<style>
+*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0e2a1f;color:#fff;font-family:system-ui,sans-serif;overflow:hidden;touch-action:none}
+#wrap{position:relative;width:100vw;height:100dvh;max-width:520px;margin:auto}
+canvas{width:100%;height:100%;display:block;background:linear-gradient(#bfe8ff,#e8f7d8 70%,#8fce62)}
+#hud{position:absolute;top:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 14px;font-weight:700;text-shadow:0 1px 3px #0008;pointer-events:none}
+.layer{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0007;text-align:center;padding:20px}
+.layer.hidden{visibility:hidden;pointer-events:none}
+.layer.hidden button{pointer-events:none}
+button{background:#ffc933;border:0;border-radius:16px;padding:14px 34px;font-size:20px;font-weight:800;color:#3a2a00;box-shadow:0 4px 0 #c98f00;cursor:pointer}
+h1{font-size:38px} p{line-height:1.6}
+</style></head><body><div id="wrap">
+<canvas id="c"></canvas>
+<div id="hud"><span id="score">得分 0</span><span id="time">30s</span><span id="best">BEST 0</span></div>
+<div class="layer" id="start"><h1>🐸 奶蛙弹舌</h1>
+<p>舌头左右摆动时点屏幕弹舌！<br>捉苍蝇 +10，金虫 +30，<br>别碰蜜蜂 -20 还扣时间。<br>30秒能吃多少？</p>
+<button id="btnStart">开始捉虫</button></div>
+<div class="layer hidden" id="over"><h1>吃饱啦！</h1><p id="final"></p>
+<button id="btnRetry">再来一局</button></div>
+</div><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H;function rs(){W=cv.width=cv.clientWidth*devicePixelRatio;H=cv.height=cv.clientHeight*devicePixelRatio}addEventListener('resize',rs);rs();
+const $=id=>document.getElementById(id);
+let state='menu',score=0,timeLeft=30,best=+localStorage.getItem('naiwaTongueBest')||0;
+let bugs=[],parts=[],tongue=null,t0=0,last=0,spawnT=0;
+$('best').textContent='BEST '+best;
+let AC;function beep(f,d=.08,type='square',v=.06){try{AC=AC||new(window.AudioContext||webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function frogPos(){return{x:W/2,y:H*.86}}
+function spawn(){const r=Math.random();bugs.push({x:40+Math.random()*(W-80),y:H*.12+Math.random()*H*.45,vx:(Math.random()-.5)*W*.25,ph:Math.random()*6.28,kind:r<.18?'bee':r<.32?'gold':'fly',r:W*.035})}
+function burst(px,py,col){for(let i=0;i<22;i++){const a=Math.random()*6.28,s=60+Math.random()*260;parts.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s-80,life:.6,col})}}
+function start(){score=0;timeLeft=30;bugs=[];parts=[];tongue=null;spawnT=0;state='play';
+$('start').classList.add('hidden');$('over').classList.add('hidden');upd();beep(660,.1)}
+function end(){state='over';if(score>best){best=score;localStorage.setItem('naiwaTongueBest',best)}
+$('final').innerHTML=`得分 <b>${score}</b> · 最高 ${best}`;$('over').classList.remove('hidden');$('best').textContent='BEST '+best;beep(880,.2,'triangle',.08)}
+function upd(){$('score').textContent='得分 '+score;$('time').textContent=Math.ceil(timeLeft)+'s'}
+function shoot(){if(state!=='play'||tongue)return;const a=Math.sin(t0*2.2)*.95-Math.PI/2;
+tongue={a,len:0,max:H*.72,phase:'out'};beep(1200,.05,'sine',.04)}
+cv.addEventListener('pointerdown',shoot);
+$('btnStart').onclick=start;$('btnRetry').onclick=start;
+function drawFrog(){const p=frogPos(),s=W/420;
+x.save();x.translate(p.x,p.y);x.scale(s,s);
+// 白肚皮+黑马甲
+x.fillStyle='#222';x.beginPath();x.ellipse(0,34,52,44,0,0,7);x.fill();
+x.fillStyle='#fff';x.beginPath();x.ellipse(0,40,30,34,0,0,7);x.fill();
+// 黄长头
+x.fillStyle='#ffd93b';x.beginPath();x.ellipse(0,-34,34,52,0,0,7);x.fill();
+// 绿圆眼
+for(const dx of[-16,16]){x.fillStyle='#fff';x.beginPath();x.arc(dx,-62,11,0,7);x.fill();
+x.fillStyle='#2e9e4f';x.beginPath();x.arc(dx,-62,6,0,7);x.fill();
+x.fillStyle='#111';x.beginPath();x.arc(dx,-62,2.6,0,7);x.fill()}
+// 嘴+领带
+x.strokeStyle='#8a5a00';x.lineWidth=3;x.beginPath();x.arc(0,-18,14,.15*Math.PI,.85*Math.PI);x.stroke();
+x.fillStyle='#111';x.beginPath();x.moveTo(0,2);x.lineTo(-7,16);x.lineTo(0,44);x.lineTo(7,16);x.fill();
+x.restore();return{x:p.x,y:p.y-18*s}}
+function drawBug(b){x.save();x.translate(b.x,b.y+Math.sin(t0*6+b.ph)*6);
+const col=b.kind==='bee'?'#ffb300':b.kind==='gold'?'#ffd700':'#555';
+x.fillStyle='#ffffffaa';for(const d of[-1,1]){x.beginPath();x.ellipse(d*b.r*.8,-b.r*.7,b.r*.8,b.r*.4,d*.6,0,7);x.fill()}
+x.fillStyle=col;x.beginPath();x.ellipse(0,0,b.r,b.r*.75,0,0,7);x.fill();
+if(b.kind==='bee'){x.fillStyle='#222';x.fillRect(-b.r*.3,-b.r*.75,b.r*.35,b.r*1.5);x.fillRect(b.r*.35,-b.r*.7,b.r*.3,b.r*1.4)}
+x.fillStyle='#111';x.beginPath();x.arc(b.r*.55,-b.r*.2,b.r*.16,0,7);x.fill();x.restore()}
+function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;t0+=dt;
+x.clearRect(0,0,W,H);
+// 云
+x.fillStyle='#ffffffcc';for(let i=0;i<4;i++){const cx=((i*W*.31+t0*14)%(W+160))-80,cy=H*(.08+i*.07);
+x.beginPath();x.ellipse(cx,cy,52,18,0,0,7);x.ellipse(cx+30,cy+6,38,14,0,0,7);x.fill()}
+const mouth=drawFrog();
+// 瞄准虚线
+if(state==='play'&&!tongue){const a=Math.sin(t0*2.2)*.95-Math.PI/2;
+x.strokeStyle='#e5484d88';x.setLineDash([6,10]);x.lineWidth=3;x.beginPath();
+x.moveTo(mouth.x,mouth.y);x.lineTo(mouth.x+Math.cos(a)*H*.3,mouth.y+Math.sin(a)*H*.3);x.stroke();x.setLineDash([])}
+if(state==='play'){timeLeft-=dt;spawnT-=dt;if(spawnT<=0&&bugs.length<7){spawn();spawnT=.7}
+if(timeLeft<=0){timeLeft=0;end()}upd()}
+for(const b of bugs){b.x+=b.vx*dt;if(b.x<30||b.x>W-30)b.vx*=-1;drawBug(b)}
+if(tongue){tongue.len+= (tongue.phase==='out'?1:-1)*H*2.4*dt;
+if(tongue.len>=tongue.max)tongue.phase='back';
+const tx=mouth.x+Math.cos(tongue.a)*tongue.len,ty=mouth.y+Math.sin(tongue.a)*tongue.len;
+x.strokeStyle='#ff5f8f';x.lineWidth=Math.max(5,W*.014);x.lineCap='round';
+x.beginPath();x.moveTo(mouth.x,mouth.y);x.lineTo(tx,ty);x.stroke();
+x.fillStyle='#ff8fab';x.beginPath();x.arc(tx,ty,W*.026,0,7);x.fill();
+if(tongue.phase==='out')for(let i=bugs.length-1;i>=0;i--){const b=bugs[i];
+if(Math.hypot(b.x-tx,b.y-ty)<b.r+W*.03){bugs.splice(i,1);tongue.phase='back';
+if(b.kind==='bee'){score=Math.max(0,score-20);timeLeft=Math.max(0,timeLeft-3);burst(tx,ty,'#ffb300');beep(160,.25,'sawtooth',.08)}
+else{score+=b.kind==='gold'?30:10;burst(tx,ty,b.kind==='gold'?'#ffd700':'#7ee787');beep(b.kind==='gold'?1320:880,.12,'triangle',.07)}upd();break}}
+if(tongue.len<=0)tongue=null}
+for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;
+if(p.life<=0){parts.splice(i,1);continue}x.globalAlpha=Math.max(0,p.life*1.6);x.fillStyle=p.col;
+x.beginPath();x.arc(p.x,p.y,4,0,7);x.fill();x.globalAlpha=1}
+}
+requestAnimationFrame(frame);
+</script></body></html>
